@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="default"/>
+<meta name="apple-mobile-web-app-title" content="Omar's Workout"/>
+<title>Omar's Workout Plan</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&display=swap');
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{background:#f0f0f6;color:#111;font-family:'DM Sans',system-ui,sans-serif;min-height:100vh;overflow-x:hidden}
+input[type=number]{-moz-appearance:textfield}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none}
+::-webkit-scrollbar{width:2px}
+::-webkit-scrollbar-thumb{background:#ccc;border-radius:2px}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+input{font-family:inherit}
+a{color:inherit;text-decoration:none}
+.fade{animation:fadeIn .18s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+// ── DATA ──────────────────────────────────────────────────────
+const GC={Chest:"#e53935",Shoulders:"#f9a825",Arms:"#1565c0",Back:"#2e7d32",Legs:"#e65100",Core:"#6a1b9a"};
+const DC=["#e53935","#e65100","#2e7d32","#c6a000","#6a1b9a"];
+const DOWS=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+
+const DAYS=[
+  {day:1,focus:"CHEST · SHOULDERS · TRICEPS",short:"CST",exercises:[
+    {name:"Dumbbell Bench Press",group:"Chest",sets:5,reps:"8–10",url:"https://www.muscleandstrength.com/exercises/dumbbell-bench-press.html"},
+    {name:"Incline Dumbbell Press",group:"Chest",sets:4,reps:"8–10",url:"https://www.muscleandstrength.com/exercises/incline-dumbbell-bench-press.html"},
+    {name:"Dumbbell Floor Press",group:"Chest",sets:3,reps:"8–12",url:"https://www.muscleandstrength.com/exercises/dumbbell-floor-press.html"},
+    {name:"Standing Shoulder Press",group:"Shoulders",sets:4,reps:"8–10",url:"https://www.muscleandstrength.com/exercises/seated-dumbbell-press.html"},
+    {name:"Dumbbell Lateral Raise",group:"Shoulders",sets:3,reps:"8–12",url:"https://www.muscleandstrength.com/exercises/dumbbell-lateral-raise.html"},
+    {name:"Tricep Kickbacks",group:"Arms",sets:3,reps:"8–12",url:"https://www.muscleandstrength.com/exercises/tricep-kickback.html"},
+  ]},
+  {day:2,focus:"LEGS · CORE",short:"LEG",exercises:[
+    {name:"Dumbbell Goblet Squat",group:"Legs",sets:4,reps:"8–10",url:"https://www.muscleandstrength.com/exercises/dumbbell-goblet-squat.html"},
+    {name:"Stiff Leg Deadlift",group:"Legs",sets:4,reps:"8–10",url:"https://www.muscleandstrength.com/exercises/dumbbell-stiff-leg-deadlift.html"},
+    {name:"Dumbbell Rear Lunge",group:"Legs",sets:4,reps:"8–10 ea.",url:"https://www.muscleandstrength.com/exercises/dumbbell-rear-lunge.html"},
+    {name:"Dumbbell Frog Squat",group:"Legs",sets:3,reps:"8–12",url:"https://www.muscleandstrength.com/exercises/frog-squat.html"},
+    {name:"Dumbbell Calf Raise",group:"Legs",sets:4,reps:"20",url:"https://www.muscleandstrength.com/exercises/seated-dumbbell-calf-raise.html"},
+    {name:"Weighted Crunch",group:"Core",sets:3,reps:"20",url:"https://www.muscleandstrength.com/exercises/weighted-crunch.html"},
+    {name:"Side Planks",group:"Core",sets:3,reps:"20s ea.",url:"https://www.muscleandstrength.com/exercises/side-plank.html"},
+  ]},
+  {day:3,focus:"BACK · BICEPS",short:"BCK",exercises:[
+    {name:"Dumbbell Bent Over Row",group:"Back",sets:4,reps:"8–12",url:"https://www.muscleandstrength.com/exercises/bent-over-dumbbell-row.html"},
+    {name:"Tripod Dumbbell Row",group:"Back",sets:4,reps:"8–12 ea.",url:"https://www.muscleandstrength.com/exercises/one-arm-dumbbell-row.html"},
+    {name:"Dumbbell Pullover",group:"Back",sets:3,reps:"8–12",url:"https://www.muscleandstrength.com/exercises/dumbbell-pullover.html"},
+    {name:"Reverse Grip DB Row",group:"Back",sets:4,reps:"8–12",url:"https://www.muscleandstrength.com/exercises/reverse-grip-bent-over-dumbbell-row.html"},
+    {name:"Dumbbell Bicep Curl",group:"Arms",sets:3,reps:"10–15",url:"https://www.muscleandstrength.com/exercises/standing-dumbbell-curl.html"},
+    {name:"Dumbbell Hammer Curl",group:"Arms",sets:3,reps:"10–15",url:"https://www.muscleandstrength.com/exercises/standing-hammer-curl.html"},
+  ]},
+  {day:4,focus:"LEGS · CORE",short:"LEG",exercises:[
+    {name:"Dumbbell Squat",group:"Legs",sets:4,reps:"8–10",url:"https://www.muscleandstrength.com/exercises/dumbbell-squat.html"},
+    {name:"Dumbbell Deadlift",group:"Back",sets:4,reps:"8–10",url:"https://www.muscleandstrength.com/exercises/dumbbell-deadlift.html"},
+    {name:"Dumbbell Split Squat",group:"Legs",sets:3,reps:"8–12 ea.",url:"https://www.muscleandstrength.com/exercises/dumbbell-split-squat"},
+    {name:"Dumbbell Hip Thrust",group:"Legs",sets:4,reps:"10–15",url:"https://www.muscleandstrength.com/exercises/barbell-hip-thrust.html"},
+    {name:"Dumbbell Calf Raise",group:"Legs",sets:4,reps:"20",url:"https://www.muscleandstrength.com/exercises/seated-dumbbell-calf-raise.html"},
+    {name:"Dumbbell Side Bends",group:"Core",sets:3,reps:"15 ea.",url:"https://www.muscleandstrength.com/exercises/dumbbell-side-bends.html"},
+    {name:"Plank",group:"Core",sets:3,reps:"20s",url:"https://www.muscleandstrength.com/exercises/plank.html"},
+  ]},
+  {day:5,focus:"COMPLETE UPPER BODY",short:"UPR",exercises:[
+    {name:"One Arm Dumbbell Row",group:"Back",sets:4,reps:"8–10 ea.",url:"https://www.muscleandstrength.com/exercises/one-arm-dumbbell-row.html"},
+    {name:"Dumbbell Arnold Press",group:"Shoulders",sets:4,reps:"8–10",url:"https://www.muscleandstrength.com/exercises/seated-arnold-press.html"},
+    {name:"Incline Dumbbell Press",group:"Chest",sets:4,reps:"8–12",url:"https://www.muscleandstrength.com/exercises/incline-dumbbell-bench-press.html"},
+    {name:"Chest Supported Row",group:"Back",sets:3,reps:"8–12",url:"https://www.muscleandstrength.com/exercises/bent-over-dumbbell-row.html"},
+    {name:"Dumbbell Pinwheel Curl",group:"Arms",sets:2,reps:"8–12",url:"https://www.muscleandstrength.com/exercises/hammer-curl-across-the-body.html"},
+    {name:"Overhead Tricep Ext.",group:"Arms",sets:3,reps:"8–12",url:"https://www.muscleandstrength.com/exercises/two-arm-dumbbell-extension.html"},
+    {name:"Dumbbell Shrug",group:"Shoulders",sets:3,reps:"12–15",url:"https://www.muscleandstrength.com/exercises/dumbbell-shrugs.html"},
+  ]},
+];
+
+// ── STORAGE ───────────────────────────────────────────────────
+function load(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}}
+function save(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+
+// ── STATE ─────────────────────────────────────────────────────
+const S={
+  tab:"log",
+  dayIdx:0,
+  openEx:-1,
+  showTimer:false,
+  timerSecs:90,
+  timerPaused:false,
+  elapsed:0,
+  startTime:Date.now(),
+  schedule:load("wl_sched3",DOWS.map((d,i)=>({dow:d,wi:i<5?i:null}))),
+  history:load("wl_history",[]),
+  calMonth:new Date().getMonth(),
+  calYear:new Date().getFullYear(),
+  editHistIdx:null,
+  editLog:null,
+  openHistIdx:null,
+  dragSel:null,
+  weekOffset:0,
+  confirmDelete:null,
+  weekSheet:null,  // {dow,exIdx,date,wi}
+};
+
+let timerInt=null,elapsedInt=null;
+
+function buildLog(di){return DAYS[di].exercises.map(ex=>({name:ex.name,group:ex.group,targetSets:ex.sets,targetReps:ex.reps,sets:Array.from({length:ex.sets},()=>({weight:"",reps:"",done:false})),}));}
+function logKey(di,dt){return"wl_log_d"+di+"_"+dt;}
+function today(){return new Date().toISOString().split("T")[0];}
+function getLog(di){return load(logKey(di,today()),null)||buildLog(di);}
+function getLogForDate(wi,date){return load(logKey(wi,date),null)||buildLog(wi);}
+function saveLogForDate(wi,date,log){save(logKey(wi,date),log);}
+function fmtDate(s){return new Date(s+"T12:00:00").toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"});}
+function fmtTime(ms){const s=Math.floor(ms/1000),m=Math.floor(s/60),h=Math.floor(m/60);if(h>0)return h+"h "+(m%60)+"m";if(m>0)return m+"m "+(s%60)+"s";return s+"s";}
+function rgb(h){const r=/^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(h);return r?parseInt(r[1],16)+","+parseInt(r[2],16)+","+parseInt(r[3],16):"0,0,0";}
+
+function weekDates(offset){
+  const now=new Date(),day=now.getDay(),diffToMon=day===0?-6:1-day;
+  const mon=new Date(now);mon.setDate(now.getDate()+diffToMon+(offset*7));
+  return DOWS.map((_,i)=>{const d=new Date(mon);d.setDate(mon.getDate()+i);return d.toISOString().split("T")[0];});
+}
+
+// ── RENDER ────────────────────────────────────────────────────
+function render(){
+  document.getElementById("app").innerHTML=header()+`<div id="content" class="fade">${
+    S.tab==="log"?logView():S.tab==="week"?weekView():S.tab==="calendar"?calView():histView()
+  }</div>${S.showTimer?timerHtml():""}${S.weekSheet?weekSheetHtml():""}`;
+  bind();
+  if(!elapsedInt)startElapsed();
+}
+
+// ── HEADER ────────────────────────────────────────────────────
+function header(){
+  const dc=DC[S.dayIdx];
+  const tabs=[["log","Today"],["week","Week"],["calendar","Calendar"],["history","History"]];
+  return`<div style="position:sticky;top:0;z-index:50;background:#fff;box-shadow:0 1px 0 rgba(0,0,0,.08);padding:14px 14px 0">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:11px">
+      <div>
+        <div style="font-size:9px;font-weight:700;letter-spacing:3px;color:${dc};text-transform:uppercase">5-Day Dumbbell Split</div>
+        <div style="font-family:'Bebas Neue',sans-serif;font-size:22px;color:#111;line-height:1;letter-spacing:1px">OMAR'S WORKOUT PLAN</div>
+      </div>
+      <a href="https://www.muscleandstrength.com/workouts/5-day-dumbbell-only-workout-split" target="_blank"
+        style="background:#f5f5f5;border:1px solid #ddd;border-radius:10px;padding:6px 10px;font-size:10px;font-weight:700;color:#555;text-align:center;line-height:1.4">M&S<br>GUIDE</a>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr)">
+      ${tabs.map(([v,l])=>`<button data-tab="${v}" style="padding:9px 4px 10px;border-bottom:2px solid ${S.tab===v?dc:"transparent"};font-size:11px;font-weight:700;color:${S.tab===v?dc:"#999"};letter-spacing:.4px;text-transform:uppercase;background:none;border-top:none;border-left:none;border-right:none;transition:color .15s">${l}</button>`).join("")}
+    </div>
+  </div>`;
+}
+
+// ─────────────────────────────────────────────────────────────
+// LOG VIEW
+// ─────────────────────────────────────────────────────────────
+function logView(){
+  const day=DAYS[S.dayIdx],dc=DC[S.dayIdx],dr=rgb(dc);
+  const log=getLog(S.dayIdx);
+  const total=log.reduce((a,e)=>a+e.sets.length,0);
+  const done=log.reduce((a,e)=>a+e.sets.filter(s=>s.done).length,0);
+  const pct=total?Math.round(done/total*100):0;
+
+  return`<div style="padding:14px 14px 160px">
+    <!-- Day tabs -->
+    <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-bottom:14px">
+      ${DAYS.map((d,i)=>{const ic=DC[i],on=i===S.dayIdx;return`
+        <button data-day="${i}" style="background:${on?ic:"#f5f5f5"};border:1px solid ${on?ic:"#e0e0e0"};border-radius:9px;padding:7px 3px;display:flex;flex-direction:column;align-items:center">
+          <div style="font-size:7px;font-weight:700;color:${on?"rgba(255,255,255,.8)":"#aaa"};letter-spacing:1px;text-transform:uppercase">${d.short}</div>
+          <div style="font-family:'Bebas Neue',sans-serif;font-size:22px;color:${on?"#fff":"#555"};line-height:1.1">${d.day}</div>
+        </button>`}).join("")}
+    </div>
+
+    <!-- Info + timer -->
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+      <div>
+        <div style="font-family:'Bebas Neue',sans-serif;font-size:22px;color:#111;line-height:1">Day ${day.day}</div>
+        <div style="font-size:11px;font-weight:700;color:${dc};margin-top:2px">${day.focus}</div>
+      </div>
+      <div style="background:rgba(${dr},.08);border:1px solid rgba(${dr},.2);border-radius:10px;padding:6px 14px;text-align:center">
+        <div id="elapsed" style="font-family:'Bebas Neue',sans-serif;font-size:22px;color:${dc};line-height:1">${fmtTime(S.elapsed)}</div>
+        <div style="font-size:9px;color:#999;text-transform:uppercase;letter-spacing:1px;margin-top:1px">Elapsed</div>
+      </div>
+    </div>
+
+    <!-- Progress -->
+    <div style="margin-bottom:14px">
+      <div style="display:flex;justify-content:space-between;margin-bottom:5px">
+        <span style="font-size:11px;color:#888">${done} of ${total} sets done</span>
+        <span style="font-size:11px;font-weight:700;color:${dc}">${pct}%</span>
+      </div>
+      <div style="height:5px;background:#e8e8ee;border-radius:3px;overflow:hidden">
+        <div style="height:100%;width:${pct}%;background:${dc};border-radius:3px;transition:width .4s"></div>
+      </div>
+    </div>
+
+    <!-- Exercises -->
+    <div style="display:flex;flex-direction:column;gap:8px">
+      ${log.map((el,i)=>exCard(DAYS[S.dayIdx].exercises[i],el,i)).join("")}
+    </div>
+
+    <!-- Actions -->
+    <div style="margin-top:14px;display:flex;flex-direction:column;gap:7px">
+      <button data-action="save" style="width:100%;padding:15px;border-radius:13px;background:${done===total?dc:"#f0f0f5"};border:1px solid ${done===total?dc:"#ddd"};color:${done===total?"#fff":"#bbb"};font-size:14px;font-weight:800;letter-spacing:1px;text-transform:uppercase;transition:all .2s">
+        ${done===total?"✓  Save Workout":"Finish & Save Workout"}
+      </button>
+      <button data-action="timer" style="width:100%;padding:11px;border-radius:12px;background:#f5f5f5;border:1px solid #e0e0e0;color:#777;font-size:12px;font-weight:600">⏱  Start Rest Timer</button>
+    </div>
+  </div>`;
+}
+
+function exCard(ex,exLog,idx){
+  const gc=GC[ex.group]||"#333",r=rgb(gc);
+  const done=exLog.sets.filter(s=>s.done).length,total=exLog.sets.length;
+  const allDone=done===total,isOpen=S.openEx===idx,isTime=ex.reps.includes("s")&&!ex.reps.includes("ea.");
+  return`<div style="border-radius:13px;background:#fff;border:1.5px solid ${isOpen?"rgba("+r+",.35)":allDone?"rgba("+r+",.25)":"#e8e8ee"};overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.04)">
+    <button data-exopen="${idx}" style="width:100%;padding:12px 13px;display:flex;align-items:center;gap:9px;text-align:left;background:none">
+      <div style="display:flex;gap:3px;flex-shrink:0">${exLog.sets.map(s=>`<div style="width:7px;height:7px;border-radius:50%;background:${s.done?gc:"#ddd"}"></div>`).join("")}</div>
+      <div style="flex:1;min-width:0">
+        <div style="font-size:14px;font-weight:700;color:${allDone?gc:"#111"};overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${ex.name}</div>
+        <div style="display:flex;align-items:center;gap:6px;margin-top:2px">
+          <span style="font-size:9px;font-weight:700;color:${gc};background:rgba(${r},.1);border:1px solid rgba(${r},.2);border-radius:10px;padding:1px 7px;text-transform:uppercase;letter-spacing:1px">${ex.group}</span>
+          <span style="font-size:10px;color:#999">${ex.sets}×${ex.reps}</span>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
+        <a href="${ex.url}" target="_blank" onclick="event.stopPropagation()" title="Video on M&S"
+          style="width:30px;height:30px;border-radius:8px;background:rgba(${r},.1);border:1px solid rgba(${r},.2);display:flex;align-items:center;justify-content:center;font-size:13px">▶</a>
+        <span style="font-size:11px;font-weight:700;color:${done>0?gc:"#ccc"}">${done}/${total}</span>
+        <span style="color:#ccc;font-size:11px;display:inline-block;transform:${isOpen?"rotate(180deg)":"none"}">▼</span>
+      </div>
+    </button>
+    ${isOpen?setRows(exLog,idx,gc,r,isTime,false):""}
+  </div>`;
+}
+
+function setRows(exLog,ei,gc,r,isTime,editMode){
+  return`<div style="padding:0 12px 12px;display:flex;flex-direction:column;gap:6px">
+    ${exLog.sets.map((s,si)=>`
+      <div style="display:flex;align-items:center;gap:7px;padding:8px 10px;border-radius:10px;background:${s.done?"rgba("+r+",.08)":"#fafafa"};border:1px solid ${s.done?"rgba("+r+",.2)":"#eee"}">
+        <span style="font-size:11px;font-weight:700;color:${s.done?gc:"#bbb"};min-width:28px">S${si+1}</span>
+        ${!isTime?`<div style="display:flex;align-items:center;gap:3px;flex:1">
+          <input type="number" placeholder="kg" value="${s.weight}" data-field="weight" data-ex="${ei}" data-set="${si}" ${editMode?"data-edit":""}
+            style="width:50px;height:34px;border-radius:8px;text-align:center;background:#fff;border:1.5px solid ${s.done?"rgba("+r+",.3)":"#ddd"};color:#111;font-size:13px;font-weight:700;outline:none"/>
+          <span style="font-size:9px;color:#bbb">kg</span>
+        </div>`:""}
+        <div style="display:flex;align-items:center;gap:3px;flex:1">
+          <input type="number" placeholder="${isTime?"secs":"reps"}" value="${s.reps}" data-field="reps" data-ex="${ei}" data-set="${si}" ${editMode?"data-edit":""}
+            style="width:50px;height:34px;border-radius:8px;text-align:center;background:#fff;border:1.5px solid ${s.done?"rgba("+r+",.3)":"#ddd"};color:#111;font-size:13px;font-weight:700;outline:none"/>
+          <span style="font-size:9px;color:#bbb">${isTime?"s":"reps"}</span>
+        </div>
+        <button data-toggle="${ei}_${si}" ${editMode?"data-edit-toggle":""} style="width:36px;height:36px;border-radius:50%;background:${s.done?gc:"#f0f0f0"};border:2px solid ${s.done?gc:"#ddd"};color:${s.done?"#fff":"#ccc"};font-size:17px;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .15s">✓</button>
+      </div>`).join("")}
+  </div>`;
+}
+
+// ─────────────────────────────────────────────────────────────
+// WEEK VIEW — Notion-style horizontal columns, interactive
+// ─────────────────────────────────────────────────────────────
+function weekView(){
+  const dates=weekDates(S.weekOffset);
+  const todayStr=today();
+  const byDate={};
+  S.history.forEach(h=>{if(!byDate[h.date])byDate[h.date]=[];byDate[h.date].push(h);});
+  const isCurrentWeek=S.weekOffset===0;
+  const s0=new Date(dates[0]+"T12:00:00"),e0=new Date(dates[6]+"T12:00:00");
+  const weekLabel=s0.getMonth()===e0.getMonth()
+    ?s0.toLocaleDateString("en-GB",{day:"numeric"})+" – "+e0.toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"})
+    :s0.toLocaleDateString("en-GB",{day:"numeric",month:"short"})+" – "+e0.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"});
+  const sel=S.dragSel;
+
+  // Load logs for all columns
+  const colLogs={};
+  S.schedule.forEach(item=>{
+    if(item.wi!==null&&item.wi!==undefined){
+      const date=dates[DOWS.indexOf(item.dow)];
+      colLogs[item.dow]=getLogForDate(item.wi,date);
+    }
+  });
+
+  return`<div style="padding:14px 0 80px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;padding:0 14px">
+      <button data-wk="prev" style="width:32px;height:32px;border-radius:50%;background:#f0f0f5;border:1px solid #ddd;font-size:15px;color:#555">‹</button>
+      <div style="text-align:center">
+        <div style="font-size:13px;font-weight:700;color:#333">${weekLabel}</div>
+        ${isCurrentWeek?`<div style="font-size:9px;color:#aaa;letter-spacing:.5px;margin-top:1px">CURRENT WEEK</div>`:""}
+      </div>
+      <button data-wk="next" style="width:32px;height:32px;border-radius:50%;background:#f0f0f5;border:1px solid #ddd;font-size:15px;color:#555">›</button>
+    </div>
+
+    ${sel?`<div style="background:#fff8e1;border:1px solid #ffcc02;border-radius:10px;padding:8px 12px;margin:0 14px 10px;font-size:12px;color:#7a6000;font-weight:600"><b>${sel}</b> selected — tap another day's ≡ to swap</div>`:""}
+
+    <div style="overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px">
+      <div style="display:grid;grid-template-columns:repeat(7,minmax(140px,1fr));min-width:980px;border-left:1px solid #e8e8ee">
+
+        ${S.schedule.map((item)=>{
+          const dow=item.dow,wi=item.wi;
+          const date=dates[DOWS.indexOf(dow)];
+          const isToday=date===todayStr;
+          const logged=(byDate[date]||[]);
+          const day=wi!==null&&wi!==undefined?DAYS[wi]:null;
+          const dc=day?DC[wi]:"#bbb";
+          const isSel=sel===dow;
+          const dateObj=date?new Date(date+"T12:00:00"):null;
+          const dateNum=dateObj?dateObj.getDate():"";
+          const monthShort=dateObj?dateObj.toLocaleDateString("en-GB",{month:"short"}):"";
+          const colLog=colLogs[dow]||[];
+
+          return`<div style="border-right:1px solid #e8e8ee;border-bottom:1px solid #e8e8ee;min-height:420px;background:${isToday?"#f8f8ff":isSel?"#fffbec":"#fff"};display:flex;flex-direction:column">
+
+            <!-- Column header -->
+            <div style="border-bottom:1px solid #e8e8ee;padding:10px 10px 8px;background:${isToday?"#f0f0fa":isSel?"#fff8e1":"#fafafa"}">
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1px">
+                <span style="font-size:13px;font-weight:800;color:${isToday?"#3333bb":isSel?"#c6a000":"#333"}">${dow}</span>
+                ${isToday?`<span style="font-size:8px;font-weight:700;background:#3333bb;color:#fff;border-radius:4px;padding:1px 5px">TODAY</span>`
+                  :logged.length?`<span style="font-size:8px;font-weight:700;background:#e8f5e9;color:#2e7d32;border-radius:4px;padding:1px 5px">✓</span>`:""}
+              </div>
+              <div style="font-size:10px;color:#aaa">${dateNum} ${monthShort}</div>
+            </div>
+
+            <!-- Controls row -->
+            <div style="padding:6px 8px;border-bottom:1px solid #f0f0f0;display:flex;align-items:center;gap:3px;flex-wrap:wrap">
+              <button data-swap="${dow}" style="display:flex;gap:2px;flex-direction:column;padding:4px 5px;border-radius:6px;background:${isSel?"rgba(230,160,0,.15)":"#f0f0f5"};border:1px solid ${isSel?"#e6a000":"#e0e0e0"};flex-shrink:0">
+                <div style="width:11px;height:1.5px;border-radius:1px;background:${isSel?"#e6a000":"#bbb"}"></div>
+                <div style="width:11px;height:1.5px;border-radius:1px;background:${isSel?"#e6a000":"#bbb"}"></div>
+                <div style="width:11px;height:1.5px;border-radius:1px;background:${isSel?"#e6a000":"#bbb"}"></div>
+              </button>
+              ${DAYS.map((d,i)=>`<button data-assign="${dow}_${i}" style="width:20px;height:20px;border-radius:5px;font-size:9.5px;font-weight:800;background:${wi===i?DC[i]:"#f0f0f5"};border:1px solid ${wi===i?DC[i]:"#ddd"};color:${wi===i?"#fff":"#bbb"};line-height:1;flex-shrink:0">${i+1}</button>`).join("")}
+              <button data-assign="${dow}_null" style="width:26px;height:20px;border-radius:5px;font-size:7.5px;font-weight:700;background:${wi===null||wi===undefined?"#444":"#f0f0f5"};border:1px solid ${wi===null||wi===undefined?"#444":"#ddd"};color:${wi===null||wi===undefined?"#fff":"#bbb"};flex-shrink:0">OFF</button>
+            </div>
+
+            <!-- Exercise list -->
+            <div style="padding:8px 8px;flex:1;display:flex;flex-direction:column;gap:0">
+              ${day?`
+                <div style="display:flex;align-items:center;gap:5px;margin-bottom:7px">
+                  <div style="width:8px;height:8px;border-radius:2px;background:${dc}"></div>
+                  <span style="font-size:10px;font-weight:700;color:${dc}">Day ${day.day} · ${day.short}</span>
+                </div>
+                ${day.exercises.map((ex,ei)=>{
+                  const gc=GC[ex.group]||"#555";
+                  const exLog=colLog[ei];
+                  const doneSets=exLog?exLog.sets.filter(s=>s.done).length:0;
+                  const totalSets=ex.sets;
+                  const allDone=doneSets===totalSets;
+                  const someDone=doneSets>0&&!allDone;
+                  // Checkbox visual
+                  const cbBg=allDone?gc:someDone?"rgba("+rgb(gc)+",.15)":"#fff";
+                  const cbBorder=allDone?gc:someDone?"rgba("+rgb(gc)+",.5)":"#d0d0d0";
+                  const cbContent=allDone?"✓":someDone?"–":"";
+                  const cbColor=allDone?"#fff":gc;
+                  return`<div style="display:flex;align-items:flex-start;gap:7px;padding:5px 0;border-bottom:1px solid #f5f5f5;cursor:pointer" data-wexopen="${dow}_${ei}">
+                    <button data-wex="${dow}_${ei}_${date}_${wi}" onclick="event.stopPropagation()"
+                      style="width:15px;height:15px;border-radius:3px;border:1.5px solid ${cbBorder};background:${cbBg};color:${cbColor};font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;padding:0;line-height:1;transition:all .15s">${cbContent}</button>
+                    <div style="flex:1;min-width:0">
+                      <div style="font-size:11px;color:${allDone?"#aaa":"#333"};line-height:1.3;word-break:break-word;text-decoration:${allDone?"line-through":"none"}">${ex.name.replace("Dumbbell ","")}</div>
+                      <div style="font-size:9px;color:#bbb;margin-top:1px">${ex.sets}×${ex.reps} ${doneSets>0?"· "+doneSets+"/"+totalSets+" done":""}</div>
+                    </div>
+                    <span style="font-size:11px;color:#ccc;flex-shrink:0;margin-top:2px">›</span>
+                  </div>`;
+                }).join("")}
+              `:`<div style="font-size:11px;color:#ccc;font-style:italic;padding:4px 0">Rest day</div>`}
+            </div>
+          </div>`;
+        }).join("")}
+      </div>
+    </div>
+    ${sel?"":`<div style="font-size:10.5px;color:#bbb;padding:10px 14px 0">Tap ≡ to move days · tap 1–5 to reassign · tap an exercise to log sets</div>`}
+  </div>`;
+}
+
+// ── WEEK EXERCISE SHEET ────────────────────────────────────────
+function weekSheetHtml(){
+  const ws=S.weekSheet;
+  if(!ws)return"";
+  const {dow,exIdx,date,wi}=ws;
+  const ex=DAYS[wi].exercises[exIdx];
+  const exLog=getLogForDate(wi,date)[exIdx];
+  const gc=GC[ex.group]||"#333",r=rgb(gc);
+  const dc=DC[wi];
+  const doneSets=exLog.sets.filter(s=>s.done).length;
+  const dateLabel=new Date(date+"T12:00:00").toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"});
+  const isTime=ex.reps.includes("s")&&!ex.reps.includes("ea.");
+
+  return`<div style="position:fixed;bottom:0;left:0;right:0;z-index:998;background:rgba(0,0,0,.35)" data-wsheetclose>
+    <div style="position:absolute;bottom:0;left:0;right:0;background:#fff;border-radius:20px 20px 0 0;max-height:85vh;overflow-y:auto;box-shadow:0 -8px 32px rgba(0,0,0,.12)" onclick="event.stopPropagation()">
+      <!-- Handle -->
+      <div style="display:flex;justify-content:center;padding:12px 0 0"><div style="width:36px;height:4px;border-radius:2px;background:#e0e0e0"></div></div>
+      <!-- Header -->
+      <div style="padding:14px 18px 12px;border-bottom:1px solid #f0f0f0">
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px">
+          <div>
+            <div style="font-size:16px;font-weight:800;color:#111;margin-bottom:3px">${ex.name}</div>
+            <div style="display:flex;align-items:center;gap:6px">
+              <span style="font-size:9px;font-weight:700;color:${gc};background:rgba(${r},.1);border:1px solid rgba(${r},.2);border-radius:8px;padding:1px 7px;text-transform:uppercase">${ex.group}</span>
+              <span style="font-size:10px;color:#aaa">${ex.sets} sets × ${ex.reps}</span>
+            </div>
+            <div style="font-size:10px;color:#aaa;margin-top:4px">${dow} · ${dateLabel}</div>
+          </div>
+          <a href="${ex.url}" target="_blank" style="display:flex;align-items:center;gap:4px;background:rgba(${r},.08);border:1px solid rgba(${r},.2);border-radius:10px;padding:7px 10px;font-size:11px;font-weight:700;color:${gc};flex-shrink:0;text-decoration:none">▶ Video</a>
+        </div>
+        <!-- Progress -->
+        <div style="margin-top:10px">
+          <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+            <span style="font-size:10px;color:#aaa">${doneSets} of ${ex.sets} sets done</span>
+            <span style="font-size:10px;font-weight:700;color:${dc}">${Math.round(doneSets/ex.sets*100)}%</span>
+          </div>
+          <div style="height:4px;background:#eee;border-radius:2px;overflow:hidden">
+            <div style="height:100%;width:${Math.round(doneSets/ex.sets*100)}%;background:${dc};border-radius:2px;transition:width .3s"></div>
+          </div>
+        </div>
+      </div>
+      <!-- Set rows -->
+      <div style="padding:12px 16px 32px;display:flex;flex-direction:column;gap:8px">
+        ${exLog.sets.map((s,si)=>`
+          <div style="display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:11px;background:${s.done?"rgba("+r+",.07)":"#fafafa"};border:1px solid ${s.done?"rgba("+r+",.2)":"#eee"}">
+            <span style="font-size:11px;font-weight:700;color:${s.done?gc:"#bbb"};min-width:30px">S${si+1}</span>
+            ${!isTime?`<div style="display:flex;align-items:center;gap:4px;flex:1">
+              <input type="number" placeholder="kg" value="${s.weight}" data-wsfield="weight_${exIdx}_${si}_${date}_${wi}"
+                style="width:54px;height:36px;border-radius:9px;text-align:center;background:#fff;border:1.5px solid ${s.done?"rgba("+r+",.3)":"#ddd"};color:#111;font-size:14px;font-weight:700;outline:none"/>
+              <span style="font-size:10px;color:#bbb">kg</span>
+            </div>`:""}
+            <div style="display:flex;align-items:center;gap:4px;flex:1">
+              <input type="number" placeholder="${isTime?"secs":"reps"}" value="${s.reps}" data-wsfield="reps_${exIdx}_${si}_${date}_${wi}"
+                style="width:54px;height:36px;border-radius:9px;text-align:center;background:#fff;border:1.5px solid ${s.done?"rgba("+r+",.3)":"#ddd"};color:#111;font-size:14px;font-weight:700;outline:none"/>
+              <span style="font-size:10px;color:#bbb">${isTime?"s":"reps"}</span>
+            </div>
+            <button data-wstoggle="${exIdx}_${si}_${date}_${wi}"
+              style="width:38px;height:38px;border-radius:50%;background:${s.done?gc:"#f0f0f0"};border:2px solid ${s.done?gc:"#ddd"};color:${s.done?"#fff":"#ccc"};font-size:18px;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .15s">✓</button>
+          </div>`).join("")}
+      </div>
+    </div>
+  </div>`;
+}
+
+// ─────────────────────────────────────────────────────────────
+// CALENDAR VIEW
+// ─────────────────────────────────────────────────────────────
+function calView(){
+  const year=S.calYear,month=S.calMonth;
+  const mName=new Date(year,month,1).toLocaleDateString("en-GB",{month:"long",year:"numeric"}).toUpperCase();
+  const firstDay=new Date(year,month,1).getDay();
+  const daysInMonth=new Date(year,month+1,0).getDate();
+  const offset=(firstDay+6)%7;
+  const byDate={};
+  S.history.forEach(h=>{if(!byDate[h.date])byDate[h.date]=[];byDate[h.date].push(h);});
+  const todayStr=today();
+  const cells=[];
+  for(let i=0;i<offset;i++)cells.push(null);
+  for(let d=1;d<=daysInMonth;d++)cells.push(d);
+  while(cells.length%7!==0)cells.push(null);
+
+  return`<div class="fade" style="padding:14px 14px 60px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+      <button data-cal="prev" style="width:34px;height:34px;border-radius:50%;background:#f0f0f5;border:1px solid #ddd;font-size:16px;color:#555">‹</button>
+      <div style="font-family:'Bebas Neue',sans-serif;font-size:20px;color:#111;letter-spacing:1px">${mName}</div>
+      <button data-cal="next" style="width:34px;height:34px;border-radius:50%;background:#f0f0f5;border:1px solid #ddd;font-size:16px;color:#555">›</button>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-bottom:5px">
+      ${DOWS.map(d=>`<div style="text-align:center;font-size:9.5px;font-weight:700;color:#bbb;padding:3px 0">${d}</div>`).join("")}
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px">
+      ${cells.map(d=>{
+        if(!d)return`<div></div>`;
+        const ds=`${year}-${String(month+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+        const entries=byDate[ds]||[];
+        const isToday=ds===todayStr,isPast=ds<todayStr;
+        return`<div style="aspect-ratio:1;border-radius:9px;padding:3px;display:flex;flex-direction:column;align-items:center;background:${isToday?"#f0f0ff":"#fff"};border:1px solid ${isToday?"#b0b0dd":"#eee"}">
+          <div style="font-size:11px;font-weight:${isToday?"700":"400"};color:${isToday?"#3333aa":isPast?"#999":"#333"};margin-bottom:3px">${d}</div>
+          <div style="display:flex;flex-wrap:wrap;gap:2px;justify-content:center">
+            ${entries.map(e=>`<div style="width:7px;height:7px;border-radius:50%;background:${DC[e.dayIdx]}"></div>`).join("")}
+          </div>
+        </div>`;
+      }).join("")}
+    </div>
+    <!-- Legend -->
+    <div style="margin-top:14px;padding:12px;background:#fff;border-radius:12px;border:1px solid #eee">
+      <div style="font-size:9px;font-weight:700;color:#bbb;letter-spacing:1px;text-transform:uppercase;margin-bottom:9px">Legend</div>
+      <div style="display:flex;flex-direction:column;gap:6px">
+        ${DAYS.map((d,i)=>`<div style="display:flex;align-items:center;gap:8px"><div style="width:9px;height:9px;border-radius:50%;background:${DC[i]};flex-shrink:0"></div><div style="font-size:11px;color:#555">Day ${d.day} — ${d.focus}</div></div>`).join("")}
+      </div>
+    </div>
+    ${(()=>{
+      const entries=S.history.filter(h=>h.date.startsWith(`${year}-${String(month+1).padStart(2,"0")}`));
+      if(!entries.length)return"";
+      const vol=entries.reduce((a,e)=>a+e.log.reduce((b,ex)=>b+ex.sets.reduce((c,s)=>c+(s.done&&s.weight&&s.reps?+s.weight*+s.reps:0),0),0),0);
+      return`<div style="margin-top:10px;padding:12px;background:#fff;border-radius:12px;border:1px solid #eee">
+        <div style="font-size:9px;font-weight:700;color:#bbb;letter-spacing:1px;text-transform:uppercase;margin-bottom:9px">This Month</div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:7px">
+          ${[["Sessions",entries.length],["Volume",vol>0?Math.round(vol)+"kg":"—"],["Days",new Set(entries.map(e=>e.date)).size]].map(([l,v])=>`
+            <div style="background:#f8f8f8;border:1px solid #eee;border-radius:9px;padding:8px;text-align:center">
+              <div style="font-family:'Bebas Neue',sans-serif;font-size:22px;color:#111;line-height:1">${v}</div>
+              <div style="font-size:9px;color:#aaa;text-transform:uppercase;letter-spacing:1px;margin-top:2px">${l}</div>
+            </div>`).join("")}
+        </div>
+      </div>`;
+    })()}
+  </div>`;
+}
+
+// ─────────────────────────────────────────────────────────────
+// HISTORY VIEW
+// ─────────────────────────────────────────────────────────────
+function histView(){
+  if(!S.history.length)return`<div class="fade" style="text-align:center;padding:70px 20px">
+    <div style="font-size:48px;margin-bottom:14px">📋</div>
+    <div style="font-family:'Bebas Neue',sans-serif;font-size:20px;color:#ccc;letter-spacing:2px">No Workouts Yet</div>
+    <div style="font-size:13px;color:#bbb;margin-top:6px">Complete a session to see it here</div>
+  </div>`;
+  return`<div class="fade" style="padding:14px 14px 60px">
+    <div style="font-size:12px;color:#aaa;margin-bottom:12px">${S.history.length} workout${S.history.length!==1?"s":""} logged</div>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      ${[...S.history].map((_,i)=>S.history.length-1-i).map(i=>histCard(i)).join("")}
+    </div>
+  </div>`;
+}
+
+function histCard(i){
+  const entry=S.history[i];
+  const day=DAYS[entry.dayIdx],dc=DC[entry.dayIdx],r=rgb(dc);
+  const done=entry.log.reduce((a,e)=>a+e.sets.filter(s=>s.done).length,0);
+  const total=entry.log.reduce((a,e)=>a+e.sets.length,0);
+  const vol=entry.log.reduce((a,e)=>a+e.sets.reduce((b,s)=>b+(s.done&&s.weight&&s.reps?+s.weight*+s.reps:0),0),0);
+  const isEditing=S.editHistIdx===i;
+  const isOpen=S.openHistIdx===i;
+  const isConfirmDelete=S.confirmDelete===i;
+
+  return`<div style="background:#fff;border:1.5px solid ${isEditing?"rgba("+r+",.4)":"#e8e8ee"};border-radius:13px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.04)">
+
+    <!-- Summary -->
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;padding:13px 14px 10px">
+      <div>
+        <div style="font-size:14px;font-weight:700;color:#111">Day ${day.day} — ${day.focus}</div>
+        <div style="font-size:11px;color:#aaa;margin-top:2px">${fmtDate(entry.date)} · ${fmtTime(entry.duration)}</div>
+      </div>
+      <div style="display:flex;gap:5px;align-items:center;flex-shrink:0">
+        ${isEditing
+          ?`<button data-savedit="${i}" style="padding:5px 11px;border-radius:8px;background:${dc};color:#fff;font-size:11px;font-weight:800;letter-spacing:.5px;text-transform:uppercase">Save</button>
+            <button data-canceledit style="padding:5px 11px;border-radius:8px;background:#f5f5f5;border:1px solid #ddd;color:#777;font-size:11px;font-weight:700">Cancel</button>`
+          :`<button data-openh="${i}" style="width:30px;height:30px;border-radius:8px;background:#f5f5f5;border:1px solid #e0e0e0;color:#888;font-size:14px;display:flex;align-items:center;justify-content:center">${isOpen?"▲":"▼"}</button>
+            <button data-edit="${i}" style="padding:5px 11px;border-radius:8px;background:rgba(${r},.08);border:1px solid rgba(${r},.2);color:${dc};font-size:11px;font-weight:700">✎ Edit</button>`}
+      </div>
+    </div>
+
+    <!-- Stats pills -->
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:0 14px 12px">
+      ${[["Sets",done+"/"+total],["Volume",vol>0?Math.round(vol)+"kg":"—"],["Time",fmtTime(entry.duration)]].map(([l,v])=>`
+        <div style="background:rgba(${r},.06);border:1px solid rgba(${r},.15);border-radius:9px;padding:7px;text-align:center">
+          <div style="font-family:'Bebas Neue',sans-serif;font-size:17px;color:${dc};line-height:1">${v}</div>
+          <div style="font-size:9px;color:#aaa;text-transform:uppercase;letter-spacing:1px;margin-top:2px">${l}</div>
+        </div>`).join("")}
+    </div>
+
+    ${isEditing?`
+    <!-- EDIT MODE -->
+    <div style="border-top:1px solid rgba(${r},.15);padding:12px 14px">
+      <div style="font-size:10px;font-weight:700;color:${dc};letter-spacing:1px;text-transform:uppercase;margin-bottom:10px">✎ Editing — update weights, reps or toggle sets</div>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        ${(S.editLog||[]).map((exLog,ei)=>{
+          const gc=GC[exLog.group]||"#333",r2=rgb(gc);
+          const isTime=exLog.targetReps&&exLog.targetReps.includes("s")&&!exLog.targetReps.includes("ea.");
+          const edone=exLog.sets.filter(s=>s.done).length;
+          return`<div style="border-radius:11px;background:#fafafa;border:1px solid rgba(${r2},.2);overflow:hidden">
+            <div style="padding:9px 12px 8px;display:flex;align-items:center;gap:8px;border-bottom:1px solid #f0f0f0">
+              <div style="display:flex;gap:3px">${exLog.sets.map(s=>`<div style="width:6px;height:6px;border-radius:50%;background:${s.done?gc:"#ddd"}"></div>`).join("")}</div>
+              <div style="flex:1;font-size:13px;font-weight:700;color:#111;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${exLog.name}</div>
+              <span style="font-size:9px;font-weight:700;color:${gc};background:rgba(${r2},.1);border:1px solid rgba(${r2},.2);border-radius:8px;padding:1px 6px">${edone}/${exLog.sets.length}</span>
+            </div>
+            ${setRows(exLog,ei,gc,r2,isTime,true)}
+          </div>`;
+        }).join("")}
+      </div>
+
+      <!-- Delete zone -->
+      <div style="margin-top:14px;padding-top:14px;border-top:1px solid #f0f0f0">
+        ${isConfirmDelete
+          ?`<div style="background:#fff5f5;border:1px solid #ffcdd2;border-radius:10px;padding:12px;display:flex;align-items:center;gap:10px">
+              <span style="font-size:13px;font-weight:600;color:#c62828;flex:1">Delete this workout permanently?</span>
+              <button data-deletefinal="${i}" style="padding:6px 12px;border-radius:8px;background:#c62828;color:#fff;font-size:12px;font-weight:800;letter-spacing:.5px">Delete</button>
+              <button data-canceldelete style="padding:6px 12px;border-radius:8px;background:#f5f5f5;border:1px solid #ddd;color:#777;font-size:12px;font-weight:700">Keep</button>
+            </div>`
+          :`<button data-confirmdelete="${i}" style="width:100%;padding:11px;border-radius:10px;background:#fff5f5;border:1px solid #ffcdd2;color:#c62828;font-size:12px;font-weight:700;letter-spacing:.3px">
+              🗑  Delete This Workout
+            </button>`}
+      </div>
+    </div>`
+
+    :isOpen?`
+    <!-- EXPANDED read-only -->
+    <div style="border-top:1px solid #f0f0f5;padding:10px 14px 12px">
+      <div style="display:flex;flex-direction:column;gap:4px">
+        ${entry.log.map(ex=>{
+          const gc=GC[ex.group]||"#555",gr=rgb(gc);
+          const exDone=ex.sets.filter(s=>s.done).length;
+          const weights=ex.sets.filter(s=>s.done&&s.weight).map(s=>+s.weight);
+          const maxW=weights.length?Math.max(...weights):0;
+          return`<div style="display:flex;align-items:center;gap:7px;padding:5px 0;border-bottom:1px solid #f5f5f5">
+            <div style="width:6px;height:6px;border-radius:50%;background:${gc};flex-shrink:0"></div>
+            <div style="flex:1;font-size:11px;color:#666;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${ex.name}</div>
+            <div style="font-size:10px;font-weight:700;color:${gc};flex-shrink:0">${exDone}/${ex.sets.length}${maxW>0?" · "+maxW+"kg":""}</div>
+          </div>`;
+        }).join("")}
+      </div>
+    </div>`:""}
+  </div>`;
+}
+
+// ── REST TIMER ────────────────────────────────────────────────
+function timerHtml(){
+  const s=S.timerSecs,c=s>30?"#2e7d32":s>10?"#c6a000":"#c62828",cr=rgb(c),pct=Math.max(0,(s/90)*100);
+  return`<div style="position:fixed;bottom:0;left:0;right:0;z-index:999;background:rgba(255,255,255,.97);backdrop-filter:blur(16px);border-top:1px solid #e0e0e0;padding:14px 18px 28px;box-shadow:0 -4px 20px rgba(0,0,0,.08)">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <span style="font-size:9px;font-weight:700;letter-spacing:3px;color:#aaa;text-transform:uppercase">Rest Timer</span>
+      <button data-action="hidetimer" style="color:#bbb;font-size:22px;padding:0 4px">✕</button>
+    </div>
+    <div style="display:flex;align-items:center;gap:14px">
+      <div id="timer-digits" style="font-family:'Bebas Neue',sans-serif;font-size:56px;color:${c};line-height:1;min-width:112px">${String(Math.floor(s/60)).padStart(2,"0")}:${String(s%60).padStart(2,"0")}</div>
+      <div style="flex:1">
+        <div style="height:5px;background:#eee;border-radius:3px;overflow:hidden;margin-bottom:10px">
+          <div id="timer-bar" style="height:100%;width:${pct}%;background:${c};border-radius:3px;transition:width .9s linear"></div>
+        </div>
+        <div style="display:flex;gap:5px">
+          ${[30,60,90,120].map(sec=>`<button data-timer="${sec}" style="flex:1;padding:7px 0;border-radius:8px;background:${s===sec?"rgba("+cr+",.1)":"#f5f5f5"};border:1px solid ${s===sec?c:"#e0e0e0"};color:${s===sec?c:"#999"};font-size:11px;font-weight:700">${sec}s</button>`).join("")}
+        </div>
+      </div>
+      <button data-action="pausetimer" style="width:44px;height:44px;border-radius:50%;background:rgba(${cr},.1);border:1.5px solid rgba(${cr},.3);color:${c};font-size:18px;flex-shrink:0">${S.timerPaused?"▶":"⏸"}</button>
+    </div>
+  </div>`;
+}
+
+// ── EVENTS ────────────────────────────────────────────────────
+function unbind(){document.removeEventListener("click",onClick,true);document.removeEventListener("change",onChange,true);}
+function bind(){unbind();document.addEventListener("click",onClick,true);document.addEventListener("change",onChange,true);}
+
+function onClick(e){
+  const t=n=>e.target.closest(n);
+
+  if(t("[data-tab]")){unbind();S.tab=t("[data-tab]").dataset.tab;S.dragSel=null;render();return;}
+  if(t("[data-day]")&&!t("[data-assign]")){unbind();S.dayIdx=+t("[data-day]").dataset.day;S.openEx=-1;S.startTime=Date.now();S.elapsed=0;render();return;}
+  if(t("[data-exopen]")){unbind();const idx=+t("[data-exopen]").dataset.exopen;S.openEx=S.openEx===idx?-1:idx;render();return;}
+
+  // Log set toggle
+  if(t("[data-toggle]")&&!t("[data-edit-toggle]")){
+    unbind();
+    const[ei,si]=t("[data-toggle]").dataset.toggle.split("_").map(Number);
+    const log=getLog(S.dayIdx);
+    const was=log[ei].sets[si].done;
+    log[ei].sets[si].done=!was;
+    save(logKey(S.dayIdx,today()),log);
+    if(!was){S.showTimer=true;S.timerSecs=90;S.timerPaused=false;startTimer();}
+    render();return;
+  }
+
+  // Edit mode set toggle
+  if(t("[data-edit-toggle]")&&S.editLog){
+    unbind();
+    const[ei,si]=t("[data-edit-toggle]").dataset.toggle.split("_").map(Number);
+    S.editLog[ei].sets[si].done=!S.editLog[ei].sets[si].done;
+    render();return;
+  }
+
+  // Save workout
+  if(t("[data-action='save']")){unbind();const log=getLog(S.dayIdx);S.history.push({dayIdx:S.dayIdx,date:today(),log,duration:S.elapsed});save("wl_history",S.history);S.tab="history";render();return;}
+
+  // Timer
+  if(t("[data-action='timer']")){unbind();S.showTimer=true;S.timerSecs=90;S.timerPaused=false;startTimer();render();return;}
+  if(t("[data-action='hidetimer']")){unbind();S.showTimer=false;clearInterval(timerInt);render();return;}
+  if(t("[data-action='pausetimer']")){unbind();S.timerPaused=!S.timerPaused;render();return;}
+  if(t("[data-timer]")){unbind();S.timerSecs=+t("[data-timer]").dataset.timer;S.timerPaused=false;startTimer();render();return;}
+
+  // Calendar
+  if(t("[data-cal]")){unbind();const d=t("[data-cal]").dataset.cal;if(d==="prev"){S.calMonth--;if(S.calMonth<0){S.calMonth=11;S.calYear--;}}else{S.calMonth++;if(S.calMonth>11){S.calMonth=0;S.calYear++;}}render();return;}
+
+  // Week nav
+  if(t("[data-wk]")){unbind();S.weekOffset+=t("[data-wk]").dataset.wk==="prev"?-1:1;render();return;}
+
+  // Week swap handle
+  if(t("[data-swap]")){
+    unbind();
+    const dow=t("[data-swap]").dataset.swap;
+    if(S.dragSel===null){S.dragSel=dow;}
+    else if(S.dragSel===dow){S.dragSel=null;}
+    else{
+      const ai=S.schedule.findIndex(x=>x.dow===S.dragSel),bi=S.schedule.findIndex(x=>x.dow===dow);
+      if(ai!==-1&&bi!==-1){const tmp=S.schedule[ai].wi;S.schedule[ai].wi=S.schedule[bi].wi;S.schedule[bi].wi=tmp;save("wl_sched3",S.schedule);}
+      S.dragSel=null;
+    }
+    render();return;
+  }
+
+  // Week: toggle ALL sets for an exercise (checkbox click)
+  if(t("[data-wex]")&&!t("[data-wexopen]")){
+    unbind();
+    const parts=t("[data-wex]").dataset.wex.split("_");
+    const dow=parts[0],exIdx=+parts[1],date=parts[2],wi=+parts[3];
+    const log=getLogForDate(wi,date);
+    const allDone=log[exIdx].sets.every(s=>s.done);
+    log[exIdx].sets.forEach(s=>s.done=!allDone);
+    saveLogForDate(wi,date,log);
+    render();return;
+  }
+
+  // Week: open exercise sheet (row tap)
+  if(t("[data-wexopen]")){
+    unbind();
+    const[dow,exIdxStr]=t("[data-wexopen]").dataset.wexopen.split("_");
+    const exIdx=+exIdxStr;
+    const item=S.schedule.find(x=>x.dow===dow);
+    if(item&&item.wi!==null){
+      const dates=weekDates(S.weekOffset);
+      const date=dates[DOWS.indexOf(dow)];
+      if(S.weekSheet&&S.weekSheet.dow===dow&&S.weekSheet.exIdx===exIdx){S.weekSheet=null;}
+      else{S.weekSheet={dow,exIdx,date,wi:item.wi};}
+    }
+    render();return;
+  }
+
+  // Week sheet: close (backdrop click)
+  if(t("[data-wsheetclose]")&&!t("[data-wstoggle]")&&!t("[data-wsfield]")){
+    unbind();S.weekSheet=null;render();return;
+  }
+
+  // Week sheet: toggle individual set
+  if(t("[data-wstoggle]")){
+    unbind();
+    const parts=t("[data-wstoggle]").dataset.wstoggle.split("_");
+    const exIdx=+parts[0],si=+parts[1],date=parts[2],wi=+parts[3];
+    const log=getLogForDate(wi,date);
+    log[exIdx].sets[si].done=!log[exIdx].sets[si].done;
+    saveLogForDate(wi,date,log);
+    // Update weekSheet ref date/wi in case it changed
+    if(S.weekSheet){S.weekSheet={...S.weekSheet};}
+    render();return;
+  }
+
+  // Assign
+  if(t("[data-assign]")){
+    unbind();
+    const[dow,val]=t("[data-assign]").dataset.assign.split("_");
+    const idx=S.schedule.findIndex(x=>x.dow===dow);
+    if(idx!==-1){S.schedule[idx].wi=val==="null"?null:+val;save("wl_sched3",S.schedule);}
+    render();return;
+  }
+
+  // History expand
+  if(t("[data-openh]")){unbind();const i=+t("[data-openh]").dataset.openh;S.openHistIdx=S.openHistIdx===i?null:i;render();return;}
+
+  // Start edit
+  if(t("[data-edit]")&&!t("[data-savedit]")&&!t("[data-edit-toggle]")){
+    unbind();
+    const i=+t("[data-edit]").dataset.edit;
+    S.editHistIdx=i;S.editLog=JSON.parse(JSON.stringify(S.history[i].log));S.confirmDelete=null;
+    render();return;
+  }
+
+  // Save edit
+  if(t("[data-savedit]")){unbind();const i=+t("[data-savedit]").dataset.savedit;S.history[i].log=S.editLog;save("wl_history",S.history);S.editHistIdx=null;S.editLog=null;S.confirmDelete=null;render();return;}
+
+  // Cancel edit
+  if(t("[data-canceledit]")){unbind();S.editHistIdx=null;S.editLog=null;S.confirmDelete=null;render();return;}
+
+  // Confirm delete prompt
+  if(t("[data-confirmdelete]")){unbind();S.confirmDelete=+t("[data-confirmdelete]").dataset.confirmdelete;render();return;}
+
+  // Cancel delete
+  if(t("[data-canceldelete]")){unbind();S.confirmDelete=null;render();return;}
+
+  // Final delete
+  if(t("[data-deletefinal]")){
+    unbind();
+    const i=+t("[data-deletefinal]").dataset.deletefinal;
+    S.history.splice(i,1);
+    save("wl_history",S.history);
+    S.editHistIdx=null;S.editLog=null;S.confirmDelete=null;
+    render();return;
+  }
+}
+
+function onChange(e){
+  // Week sheet input
+  const wsinp=e.target.closest("[data-wsfield]");
+  if(wsinp){
+    const parts=wsinp.dataset.wsfield.split("_");
+    const field=parts[0],exIdx=+parts[1],si=+parts[2],date=parts[3],wi=+parts[4];
+    const log=getLogForDate(wi,date);
+    log[exIdx].sets[si][field]=wsinp.value;
+    saveLogForDate(wi,date,log);
+    return;
+  }
+
+  const inp=e.target.closest("[data-field]");
+  if(!inp)return;
+  const ei=+inp.dataset.ex,si=+inp.dataset.set,field=inp.dataset.field;
+  if(inp.dataset.edit!==undefined&&S.editLog){
+    S.editLog[ei].sets[si][field]=inp.value;
+  } else {
+    const log=getLog(S.dayIdx);
+    log[ei].sets[si][field]=inp.value;
+    save(logKey(S.dayIdx,today()),log);
+  }
+}
+
+// ── TIMERS ────────────────────────────────────────────────────
+function startTimer(){
+  clearInterval(timerInt);
+  timerInt=setInterval(()=>{
+    if(S.timerPaused||!S.showTimer)return;
+    S.timerSecs--;
+    if(S.timerSecs<=0){S.showTimer=false;clearInterval(timerInt);unbind();render();return;}
+    const s=S.timerSecs,c=s>30?"#2e7d32":s>10?"#c6a000":"#c62828";
+    const d=document.getElementById("timer-digits"),b=document.getElementById("timer-bar");
+    if(d){d.textContent=String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");d.style.color=c;}
+    if(b){b.style.width=Math.max(0,(s/90)*100)+"%";b.style.background=c;}
+  },1000);
+}
+function startElapsed(){
+  clearInterval(elapsedInt);
+  elapsedInt=setInterval(()=>{
+    S.elapsed=Date.now()-S.startTime;
+    const el=document.getElementById("elapsed");
+    if(el)el.textContent=fmtTime(S.elapsed);
+  },1000);
+}
+
+render();
+</script>
+</body>
+</html>
